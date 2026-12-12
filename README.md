@@ -16,3 +16,7 @@
 	- versioned folders
 - Ingress
 	- minden service: \*.globalstarving.local domainen fusson
+
+
+# Issue dump
+> Raw issues to be an Issue.
