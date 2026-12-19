@@ -20,3 +20,6 @@
 
 # Issue dump
 > Raw issues to be an Issue.
+
+# ToDo
+- [ ] Globalstraving repo context fileok írása (ez mehet a globalstarging repoba is )
