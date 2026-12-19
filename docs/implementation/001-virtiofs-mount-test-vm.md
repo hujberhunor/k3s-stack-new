@@ -8,7 +8,7 @@
 
 Goal: prove manually that a Proxmox host directory can be shared into a KVM VM with VirtioFS and mounted in the guest, before automating it with OpenTofu and Ansible.
 
-Outcome: both shares are mounted in the guest `k3s-1`, and a file written in the guest appears on the host. Persistent mounting (`/etc/fstab`) and a reboot check are **not yet verified** (see Remaining).
+Outcome: both shares are mounted in the guest `k3s-1`, a file written in the guest appears on the host, and the mounts come back automatically after a guest reboot through `/etc/fstab`.
 
 ## Resources
 
@@ -29,6 +29,7 @@ Outcome: both shares are mounted in the guest `k3s-1`, and a file written in the
 | 7 | VM `k3s-1` (`global`, sudo) | `sudo mkdir -p /mnt/data-store /mnt/nvme-store` | Not captured |
 | 8 | VM `k3s-1` (`global`, sudo) | `sudo mount -t virtiofs k3s-data /mnt/data-store` and `sudo mount -t virtiofs k3s-nvme /mnt/nvme-store` | Success, see Verification |
 | 9 | VM `k3s-1` | `echo hello \| sudo tee /mnt/nvme-store/teszt.txt` | `hello` |
+| 10 | VM `k3s-1` (sudo) | Add the two `virtiofs` lines to `/etc/fstab` (exact lines under Verification) | Present; the command that added them was Not captured |
 
 ## Problem and resolution
 
@@ -50,18 +51,42 @@ k3s-nvme         98G   25G   69G  27% /mnt/nvme-store
 
 Host (`PROXMOX_HOST`): `cat /mnt/nvme-store/k3s/teszt.txt` printed `hello`.
 
+Second write test: `echo ok | sudo tee /mnt/nvme-store/mount-teszt.txt` in the guest, then `cat /mnt/nvme-store/k3s/mount-teszt.txt` on the host printed `ok`.
+
+Guest, `findmnt` (run separately for each mount point):
+
+```text
+TARGET          SOURCE   FSTYPE   OPTIONS
+/mnt/nvme-store k3s-nvme virtiofs rw,relatime
+TARGET          SOURCE   FSTYPE   OPTIONS
+/mnt/data-store k3s-data virtiofs rw,relatime
+```
+
+Guest, `grep virtiofs /etc/fstab`:
+
+```text
+k3s-data /mnt/data-store virtiofs defaults,nofail 0 0
+k3s-nvme /mnt/nvme-store virtiofs defaults,nofail 0 0
+```
+
+Guest, after a reboot (`uptime -s` printed `2026-12-19 20:31:12` in the guest clock, which appears to be UTC; the reboot command itself was Not captured). From an SSH session from the Proxmox host (`ssh global@192.168.1.250`):
+
+```text
+$ findmnt /mnt/nvme-store
+/mnt/nvme-store k3s-nvme virtiofs rw,relatime
+$ findmnt /mnt/data-store
+/mnt/data-store k3s-data virtiofs rw,relatime
+$ cat /mnt/nvme-store/mount-teszt.txt
+ok
+```
+
+Observation: `ls -l /mnt/nvme-store` in the guest showed an empty directory and no `k3s` entry, because the guest mount point is the share root (host `/mnt/nvme-store/k3s`) and the test files had been removed. The other host directories (Nextcloud, Jellyfin data and so on) are not visible in the guest.
+
 Note: the guest path `/mnt/nvme-store/k3s/teszt.txt` does not exist, because the guest mount point is the root of the share (`/mnt/nvme-store` = host `/mnt/nvme-store/k3s`).
 
 ## Remaining
 
-- Persistent mount: add these lines to `/etc/fstab` in the guest, then `sudo systemctl daemon-reload && sudo mount -a`. Not yet run or verified.
-
-  ```text
-  k3s-data /mnt/data-store virtiofs defaults,nofail 0 0
-  k3s-nvme /mnt/nvme-store virtiofs defaults,nofail 0 0
-  ```
-
-- Reboot check in the guest: after `sudo reboot`, `df -h /mnt/data-store /mnt/nvme-store` must show `k3s-data` and `k3s-nvme` as the filesystems. A `df` output after a reboot was seen, but it came from the Proxmox host, not the guest.
+- Clean up the test file `/mnt/nvme-store/mount-teszt.txt` (host path `/mnt/nvme-store/k3s/mount-teszt.txt`).
 - The share content is `root:root`; a non-root guest user cannot write without `sudo` (`touch` as `global` returned `Permission denied`). Ownership handling for pods is not decided yet.
 - Automation: OpenTofu directory mappings and `virtiofs` blocks, and an Ansible mount role.
 - `pveversion` output was not captured.
