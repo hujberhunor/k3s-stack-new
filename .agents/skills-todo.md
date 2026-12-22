@@ -1,7 +1,7 @@
 Done
 - verify-and-stop skill added (.agents/skills/verify-and-stop)
 - RO/Write + local/cluster convention added (docs/CONVENTIONS.md, used by the
-  documentation skill and the /implog and /doc-review commands)
+  documentation skill and the /doc-review command)
 
 Deferred
 - mattpocok / shoehorn skill: TypeScript testing style, not relevant to this

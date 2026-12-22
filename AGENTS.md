@@ -23,13 +23,11 @@ secrets, `infra-base-PLAN.md` is the newer decision.
 ## Hard rules
 
 - Never commit or push. The user does that. See the `git-readonly` skill.
-- Never record secrets, tokens, keys, or passwords.
-- Do not invent facts. Mark unknowns `Not captured` or `Unknown`.
-- Keep the user's stated reasoning separate from your own technical assessment.
-- Write docs in ASD-STE100 style (see the `asd-ste100` skill and `docs/CONVENTIONS.md`).
+- Documentation standards (secrets, honesty, naming, style) are in
+  `docs/CONVENTIONS.md`.
 
 ## Capturing work
 
 Switch to the `docs` agent to record work. It writes only inside `docs/`.
-Use `/adr` for a decision, `/implog` for completed work, and `/doc-review` to
-check a record before you finish.
+The `documentation` skill creates ADRs and implementation records. Use
+`/doc-review` to check a record before you finish.
