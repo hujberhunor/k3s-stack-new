@@ -1,0 +1,23 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // docs/ holds the plans and conventions. .agents/skills is auto-discovered,
+  // so it needs no "skills" entry here.
+  "instructions": ["docs/CONVENTIONS.md", "docs/PLAN.md", "docs/infra-base-PLAN.md"],
+  "permissions": [
+    { "action": "shell", "resource": "git push *", "effect": "deny" },
+    { "action": "shell", "resource": "git commit *", "effect": "deny" },
+    { "action": "shell", "resource": "git reset *", "effect": "ask" },
+    { "action": "shell", "resource": "git clean *", "effect": "ask" },
+    { "action": "shell", "resource": "rm -rf *", "effect": "ask" }
+  ],
+  "agents": {
+    "docs": {
+      "description": "Capture completed work as ADRs, implementation records, and status notes. Writes only inside docs/.",
+      "mode": "primary",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "edit", "resource": "docs/**", "effect": "allow" }
+      ]
+    }
+  }
+}
