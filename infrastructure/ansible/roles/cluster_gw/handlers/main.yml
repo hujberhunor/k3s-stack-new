@@ -1,0 +1,9 @@
+---
+- name: apply sysctl
+  ansible.builtin.command: "pct exec {{ cluster_gw.vmid }} -- sysctl --system"
+
+- name: reload nftables
+  ansible.builtin.command: "pct exec {{ cluster_gw.vmid }} -- systemctl restart nftables"
+
+- name: restart dnsmasq
+  ansible.builtin.command: "pct exec {{ cluster_gw.vmid }} -- systemctl restart dnsmasq"
