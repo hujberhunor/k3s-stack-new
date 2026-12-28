@@ -1,0 +1,32 @@
+# Kiro ACP session scaffolding (machine- and session-local)
+.kiro/
+
+# OS and editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.idea/
+.vscode/
+
+# Secrets and local environment (never commit credentials)
+.env
+.env.*
+*.key
+*.pem
+*_token
+*.kubeconfig
+kubeconfig
+
+# OpenTofu / Terraform state and local runs
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+override.tf
+override.tf.json
+
+# Ansible
+*.retry

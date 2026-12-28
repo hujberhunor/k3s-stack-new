@@ -1,9 +1,10 @@
 # Project instructions
 
-This is a K3s GitOps thesis project. The repository holds documentation only for
-now: plans, decisions, implementation records, and context. The thesis goal is a
-cluster that one command rebuilds from clean VMs, with data back on the same
-disks and no other manual steps.
+This is a K3s GitOps thesis project. The repository holds the documentation
+(plans, decisions, implementation records, and context) and the infrastructure
+code (`infrastructure/`) that builds the cluster. The thesis goal is a cluster
+that one command rebuilds from clean VMs, with data back on the same disks and
+no other manual steps.
 
 The documentation flow is the thesis deliverable. Good records come first.
 
@@ -17,6 +18,8 @@ The documentation flow is the thesis deliverable. Good records come first.
 - `docs/context/k3s-cluster.md` — standing facts about the cluster.
 - `docs/STATUS.md` — the progress tracker.
 - `docs/CONVENTIONS.md` — documentation standards. Read it before you write docs.
+- `infrastructure/ansible/` — stage-1 Ansible (base-layer LXCs). One playbook
+  per guest, plus `site.yml` to run them in order.
 
 Precedence: where `base-layer.md` and `cluster.md` disagree on the network,
 `base-layer.md` is the newer decision.
