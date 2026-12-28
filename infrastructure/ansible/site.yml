@@ -1,0 +1,7 @@
+---
+# Run the whole base layer in order: cluster-gw first, then mgmt.
+# base-layer.md section 9: build order is cluster-gw -> mgmt -> cluster.
+# Run: ansible-playbook -i inventory.ini site.yml
+# Or run one guest: ansible-playbook -i inventory.ini cluster-gw.yml
+- ansible.builtin.import_playbook: cluster-gw.yml
+- ansible.builtin.import_playbook: mgmt.yml

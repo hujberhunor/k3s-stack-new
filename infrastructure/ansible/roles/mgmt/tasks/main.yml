@@ -1,0 +1,7 @@
+---
+# Placeholder. mgmt (VMID 602) is built after cluster-gw.
+# See base-layer.md Phase 1c. Fill this in once the manual build is proven:
+# create the LXC, sshd on the LAN leg only, no forwarding, then the tooling.
+- name: mgmt role not implemented yet
+  ansible.builtin.debug:
+    msg: "mgmt (602) is not built yet. See docs/plans/base-layer.md Phase 1c."

@@ -1,0 +1,15 @@
+# cluster-gw resolver. Managed by Ansible. See base-layer.md section 6.
+# Listen on the zone leg only. Do not answer on the LAN.
+interface=eth1
+bind-interfaces
+# Ignore the container resolver; forward to the upstream below.
+no-resolv
+{% for s in dns_upstream %}
+server={{ s }}
+{% endfor %}
+# Authoritative for the internal domain; these names never leak upstream.
+local=/{{ dns_suffix }}/
+domain={{ dns_suffix }}
+{% for r in dns_records %}
+address=/{{ r.name }}.{{ dns_suffix }}/{{ r.ip }}
+{% endfor %}

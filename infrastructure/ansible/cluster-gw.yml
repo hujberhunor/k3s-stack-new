@@ -1,0 +1,8 @@
+---
+# Stage 1: create and configure cluster-gw (VMID 601).
+# Run: ansible-playbook -i inventory.ini cluster-gw.yml
+- name: Base layer - cluster-gw
+  hosts: pve
+  gather_facts: false
+  roles:
+    - cluster_gw

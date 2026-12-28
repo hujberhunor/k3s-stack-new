@@ -1,0 +1,99 @@
+---
+# Create and configure cluster-gw (VMID 601) on the PVE host.
+# Runs on the host. In-container steps go through `pct exec`, because
+# cluster-gw has no sshd (base-layer.md section 7).
+# Idempotent: a second run reports no change.
+
+- name: Check whether the LXC already exists
+  ansible.builtin.command: "pct status {{ cluster_gw.vmid }}"
+  register: gw_status
+  changed_when: false
+  failed_when: false
+
+- name: Create the cluster-gw LXC
+  ansible.builtin.command: >-
+    pct create {{ cluster_gw.vmid }} {{ pve_template }}
+    --hostname {{ cluster_gw.hostname }}
+    --unprivileged 1
+    --cores {{ cluster_gw.cores }}
+    --memory {{ cluster_gw.memory }}
+    --swap {{ cluster_gw.swap }}
+    --rootfs {{ pve_rootfs_storage }}:{{ cluster_gw.disk_gb }}
+    --net0 name=eth0,bridge={{ lan_bridge }},firewall=0,ip={{ cluster_gw.lan_ip }},gw={{ lan_gateway }},type=veth
+    --net1 name=eth1,bridge={{ zone_bridge }},firewall=0,ip={{ cluster_gw.zone_ip }},type=veth
+    --onboot 1
+    --startup order=1
+    --description 'cluster-gw: NAT + DNS for the K3s zone. Managed by Ansible (base-layer phase 1b).'
+  when: "'does not exist' in gw_status.stderr or gw_status.rc != 0"
+  register: gw_created
+
+- name: Ensure the LXC is running
+  ansible.builtin.command: "pct start {{ cluster_gw.vmid }}"
+  register: gw_start
+  changed_when: "'already running' not in gw_start.stderr"
+  failed_when: gw_start.rc != 0 and 'already running' not in gw_start.stderr
+
+# --- sysctl: forwarding on, IPv6 off -------------------------------------
+
+- name: Stage the sysctl file on the host
+  ansible.builtin.copy:
+    src: 99-cluster-gw.conf
+    dest: /tmp/99-cluster-gw.conf
+    mode: "0644"
+  register: sysctl_staged
+
+- name: Push the sysctl file into the container
+  ansible.builtin.command: >-
+    pct push {{ cluster_gw.vmid }} /tmp/99-cluster-gw.conf
+    /etc/sysctl.d/99-cluster-gw.conf --perms 644
+  when: sysctl_staged is changed
+  notify: apply sysctl
+
+# --- nftables: NAT + isolation -------------------------------------------
+
+- name: Stage the nftables ruleset on the host
+  ansible.builtin.copy:
+    src: nftables.conf
+    dest: /tmp/cluster-gw-nftables.conf
+    mode: "0644"
+  register: nft_staged
+
+- name: Push the nftables ruleset into the container
+  ansible.builtin.command: >-
+    pct push {{ cluster_gw.vmid }} /tmp/cluster-gw-nftables.conf
+    /etc/nftables.conf --perms 644
+  when: nft_staged is changed
+  notify: reload nftables
+
+- name: Enable the nftables service (loads the ruleset on boot)
+  ansible.builtin.command: "pct exec {{ cluster_gw.vmid }} -- systemctl enable nftables"
+  register: nft_enable
+  changed_when: "'Created symlink' in nft_enable.stderr or 'Created symlink' in nft_enable.stdout"
+
+# --- dnsmasq: resolver on the zone leg -----------------------------------
+
+- name: Install dnsmasq in the container
+  ansible.builtin.command: "pct exec {{ cluster_gw.vmid }} -- apt-get install -y dnsmasq"
+  register: dnsmasq_install
+  changed_when: "'0 newly installed' not in dnsmasq_install.stdout"
+  environment:
+    DEBIAN_FRONTEND: noninteractive
+
+- name: Render the dnsmasq config on the host
+  ansible.builtin.template:
+    src: dnsmasq.conf.j2
+    dest: /tmp/cluster-gw-dnsmasq.conf
+    mode: "0644"
+  register: dnsmasq_rendered
+
+- name: Push the dnsmasq config into the container
+  ansible.builtin.command: >-
+    pct push {{ cluster_gw.vmid }} /tmp/cluster-gw-dnsmasq.conf
+    /etc/dnsmasq.conf --perms 644
+  when: dnsmasq_rendered is changed
+  notify: restart dnsmasq
+
+- name: Enable dnsmasq
+  ansible.builtin.command: "pct exec {{ cluster_gw.vmid }} -- systemctl enable dnsmasq"
+  register: dnsmasq_enable
+  changed_when: "'Created symlink' in dnsmasq_enable.stderr or 'Created symlink' in dnsmasq_enable.stdout"

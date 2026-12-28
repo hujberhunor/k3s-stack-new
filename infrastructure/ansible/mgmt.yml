@@ -1,0 +1,9 @@
+---
+# Stage 1: create and configure mgmt (VMID 602), the control path.
+# Not built yet. The role is a placeholder until mgmt is designed and proven
+# by hand (base-layer.md Phase 1c). Running this now does nothing.
+- name: Base layer - mgmt
+  hosts: pve
+  gather_facts: false
+  roles:
+    - mgmt

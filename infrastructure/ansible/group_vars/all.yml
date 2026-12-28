@@ -1,0 +1,38 @@
+---
+# Shared base-layer values. Verified against the live host on 2026-12-28.
+# Change these in one place; the playbooks and templates read them.
+
+pve_template: "local:vztmpl/debian-13-standard_13.6-1_amd64.tar.zst"
+pve_rootfs_storage: "local-lvm"
+
+lan_bridge: "vmbr0"
+zone_bridge: "vmbr1"
+lan_gateway: "192.168.1.1"
+
+zone_subnet: "10.10.10.0/24"
+dns_suffix: "internal"
+dns_upstream:
+  - "1.1.1.1"
+  - "1.0.0.1"
+
+# cluster-gw (VMID 601): NAT + DNS for the K3s zone.
+cluster_gw:
+  vmid: 601
+  hostname: "cluster-gw"
+  lan_ip: "192.168.1.253/24"
+  zone_ip: "10.10.10.1/24"
+  cores: 1
+  memory: 256
+  swap: 256
+  disk_gb: 4
+
+# mgmt (VMID 602): control path. Built later by its own playbook.
+mgmt:
+  vmid: 602
+  zone_ip: "10.10.10.5/24"
+
+# Static internal DNS records served by cluster-gw.
+# Names resolve to zone addresses. Add node records here as they are built.
+dns_records:
+  - { name: "cluster-gw", ip: "10.10.10.1" }
+  - { name: "mgmt", ip: "10.10.10.5" }
