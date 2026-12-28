@@ -19,7 +19,7 @@ Write clear, human-readable English. Use the `asd-ste100` skill.
   the verification evidence.
 - **Status** (`docs/STATUS.md`) — the current progress tracker. Keep it short.
 
-Plans (`docs/PLAN.md`, `docs/infra-base-PLAN.md`) are forward-looking design.
+Plans (`docs/plans/cluster.md`, `docs/plans/base-layer.md`) are forward-looking design.
 Context (`docs/context/`) holds standing facts about the environment.
 
 ## Naming
@@ -62,7 +62,17 @@ if you do not know.
 
 ## Links
 
-Treat `docs/` as an Obsidian vault root. Link between notes with wikilinks from
-the vault root, without the `docs/` prefix or `.md` extension. Example:
-`[[decisions/001-vm-storage-virtiofs]]`. Use Markdown links for external URLs.
-Use inline code for repository paths and commands outside `docs/`.
+Treat `docs/` as an Obsidian vault root. For links between notes inside `docs/`:
+
+- Use Obsidian wikilinks, not relative Markdown links.
+- Write the full path from the vault root, without the `docs/` prefix or `.md`
+  extension, even when the target is nearby. Example:
+  `[[decisions/001-vm-storage-virtiofs]]`.
+- Link to a heading when useful: `[[decisions/001-vm-storage-virtiofs#Decision]]`.
+- Add an alias only when it improves readability:
+  `[[decisions/001-vm-storage-virtiofs|VM storage decision]]`.
+- Link only to notes that exist or are created in the same task. Leave no
+  broken links. Keep existing filenames; do not rename a note to reword a link.
+
+Use Markdown links for external URLs and issue tracker links. Use inline code
+for repository paths, commands, and files outside the `docs/` vault.

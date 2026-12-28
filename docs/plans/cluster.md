@@ -25,7 +25,7 @@ This note records the decisions from the review, the defects found in the origin
 | 5 | Sharing the whole `/mnt/*-store` gives hostPath pods access to Nextcloud/Jellyfin data. Unprivileged LXC UIDs (+100000) conflict with real VM UIDs. | Share only `k3s/` subdirectories. LXCs and pods never write to the same directory. |
 | 6 | Debian 12 left regular security support in June 2026 (LTS only). | Use **Debian 13 (trixie)**. |
 | 7 | PVE memory ballooning can shrink VM RAM while kubelet still uses the boot-time value for allocatable memory. This causes OOM kills on small nodes. | Open TODO. Decide after measuring the running cluster. |
-| 8 | An isolated K3s network still needs internet egress (image pulls, GitHub for Flux, apt) and a management path. | `vmbr1` + NAT on PVE, dual-homed mgmt LXC as bastion. |
+| 8 | An isolated K3s network still needs internet egress (image pulls, GitHub for Flux, apt) and a management path. | Solved by the base layer. See [[plans/base-layer]]. |
 | 9 | `vzdump` does not back up VirtioFS/bind-mounted directories. | Accepted: no backup needed. The cluster is disposable. |
 
 ## 2. Architecture
@@ -87,10 +87,9 @@ flowchart TB
 
 ### Network
 
-- Dedicated `vmbr1` bridge with its own subnet, static IPs set by cloud-init from OpenTofu variables.
-- NAT on the PVE host for egress. Forwarding from `vmbr1` to the homelab LAN is denied.
-- Access only through the mgmt LXC bastion (SSH tunnel, `kubectl port-forward`). No VPN route to `vmbr1`.
-- Traefik and ServiceLB (K3s defaults) stay cluster-only. No overlap with the existing homelab reverse proxies. Nothing is published.
+- The base layer owns `vmbr1`, the subnet, NAT, LAN deny, and the `mgmt` bastion. See [[plans/base-layer]].
+- Nodes take static IPs on `vmbr1` from cloud-init. The IP plan is in the base-layer plan.
+- Traefik and ServiceLB (K3s defaults) stay cluster-only. They do not overlap the existing homelab reverse proxies. Nothing is published.
 
 ### GitOps and repository
 
@@ -129,7 +128,7 @@ clusters/
 | Phase | Task | Done when |
 |---|---|---|
 | 0 | Verify prerequisites | PVE version supports VirtioFS directory mappings (8.4 or later). k3s-ansible supports Debian 13. |
-| 1 | mgmt LXC, `vmbr1`, NAT, scoped PVE token, Debian 13 template | The mgmt LXC reaches the PVE API and `vmbr1`. The template can be cloned. |
+| 1 | Base layer: `vmbr1`, NAT, `cluster-gw`, `mgmt`, scoped PVE token, Debian 13 template | See the base-layer plan, Phase 1a to 1c. [[plans/base-layer]] |
 | 2 | OpenTofu + cloud-init + VirtioFS mappings | After `tofu apply`, 3 VMs are reachable and the shares are mounted on all nodes. |
 | 3 | k3s-ansible | All nodes are `Ready`, pod-to-pod networking works, and `local-path` is absent. |
 | 4 | Flux bootstrap + static StorageClasses/PVs | A Git commit deploys a test workload with a static PV. The Postgres DB test passes. |

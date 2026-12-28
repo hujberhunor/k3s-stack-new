@@ -7,7 +7,9 @@ description: Use only when the user explicitly asks to document completed projec
 
 Document completed work so another person or agent can understand **what changed, why, and how it was done**.
 
-This skill is documentation-only. Do not implement or modify project code, configuration, or infrastructure. Do not create or maintain project context documents; those are handled separately.
+This skill is documentation-only. Write records in `docs/decisions/` and
+`docs/implementation/` only. Do not implement or modify project code,
+configuration, infrastructure, `docs/context/`, or planning documents.
 
 ## When to use
 
@@ -22,8 +24,6 @@ Use existing templates and naming conventions. Check for existing records before
 
 Project progress, task status, and planned work are tracked in the issue tracker. Do not create, read as a source of truth, or update `docs/PROJECT-STATE.md` or other task-status snapshots. Link relevant issues from documentation when their identifiers are available.
 
-Do not modify `docs/context/`, `docs/PLAN.md`, or other project-context/planning documents as part of this skill.
-
 ## Workflow
 
 1. **Inspect:** Read relevant existing ADRs and implementation records. Review the available conversation and tool history, `git status`, relevant diffs, commits, and changed files. Inspect only what is relevant to the requested task. Git history may not contain work performed directly on infrastructure.
@@ -36,17 +36,9 @@ If the available evidence is insufficient, document the uncertainty instead of g
 
 ## Obsidian links
 
-Treat `docs/` as the root of an Obsidian vault. For links between Markdown files inside `docs/`:
-
-- Use Obsidian wikilinks, not relative Markdown links.
-- Write paths from the vault root, without the `docs/` prefix or `.md` extension. Example: `[[decisions/001-vm-storage-virtiofs]]`.
-- Use the full vault-relative path even when the target note is nearby. This avoids ambiguity as the vault grows.
-- Link to a heading when useful: `[[decisions/001-vm-storage-virtiofs#Decision]]`.
-- Use an alias only when it improves readability: `[[decisions/001-vm-storage-virtiofs|VM storage decision]]`.
-- Link only to notes that exist or are being created as part of the same documentation task. Do not leave accidental or speculative broken links.
-- Preserve existing filenames and links. Do not rename notes just to improve link wording.
-
-Use regular Markdown links for external websites and issue tracker URLs. Use inline code for repository paths, commands, and files outside the `docs/` vault. Do not use a `docs/` prefix in Obsidian links because the vault root is already `docs/`.
+Follow the link rules in `docs/CONVENTIONS.md` ("Links"): `docs/` is an
+Obsidian vault root, so link between notes with vault-root wikilinks, and use
+Markdown links for external URLs and inline code for paths outside `docs/`.
 
 ## Implementation records
 

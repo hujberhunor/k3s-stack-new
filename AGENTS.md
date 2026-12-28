@@ -9,16 +9,17 @@ The documentation flow is the thesis deliverable. Good records come first.
 
 ## Where things are
 
-- `docs/PLAN.md` — the main plan.
-- `docs/infra-base-PLAN.md` — the base-layer plan (`vmbr1`, `gw`, `mgmt`).
-- `docs/decisions/` — ADRs (why a decision was made).
-- `docs/implementation/` — implementation records (what was done and verified).
-- `docs/context/` — standing facts about the environment.
-- `docs/STATUS.md` — the simple progress tracker.
+- `docs/plans/cluster.md` — the cluster plan.
+- `docs/plans/base-layer.md` — the base-layer plan (`vmbr1`, `cluster-gw`, `mgmt`).
+- `docs/decisions/` — ADRs. Each one records why a decision was made.
+- `docs/implementation/` — implementation records. Each one records what was done and verified.
+- `docs/context/globalstarving-homelab.md` — the Proxmox host environment.
+- `docs/context/k3s-cluster.md` — standing facts about the cluster.
+- `docs/STATUS.md` — the progress tracker.
 - `docs/CONVENTIONS.md` — documentation standards. Read it before you write docs.
 
-Precedence: where `infra-base-PLAN.md` and `PLAN.md` disagree on network or
-secrets, `infra-base-PLAN.md` is the newer decision.
+Precedence: where `base-layer.md` and `cluster.md` disagree on the network,
+`base-layer.md` is the newer decision.
 
 ## Hard rules
 

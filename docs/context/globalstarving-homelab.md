@@ -4,9 +4,9 @@ Every agent reads this file at the start. It gives the physical environment of
 the `globalstarving` Proxmox host. It does not give service details, project
 plans, or build procedures.
 
-**Accuracy rule:** The live Proxmox host is the source of truth. Verify any
-value before you rely on it. Do not invent IP addresses, paths, VMIDs, ports,
-or state.
+**Accuracy rule:** The live Proxmox host is the source of truth. Verify every
+value against the live host before you rely on it. Write IP addresses, paths,
+VMIDs, ports, and state only from current host output.
 
 **Verified against the live host:** 2026-12-28.
 
@@ -14,8 +14,8 @@ or state.
 
 1. Default to read-only. Change the host, guests, network, or storage only when
    the owner asks.
-2. Do not assume an old note is still correct. Check the live host when the task
-   needs a current value.
+2. Treat the values below as a snapshot. Check the live host when the task needs
+   a current value.
 3. When facts conflict, trust this order:
    1. Live Proxmox configuration and current command output.
    2. The repository configuration and inventory.

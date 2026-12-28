@@ -16,8 +16,8 @@ asks you to confirm that a phase is done.
 ## Workflow
 
 1. **Find the criteria.** Read the acceptance criteria for the task. For phase
-   work, use the phase table in `docs/PLAN.md` section 4 or
-   `docs/infra-base-PLAN.md` section 10 ("Done when"). State the exact criteria
+   work, use the phase table in `docs/plans/cluster.md` section 4 or
+   `docs/plans/base-layer.md` section 10 ("Done when"). State the exact criteria
    you will check.
 2. **Run only the relevant checks.** Run read-only checks that prove each
    criterion. Do not change state. Respect the `git-readonly` skill.

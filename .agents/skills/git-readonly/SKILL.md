@@ -5,167 +5,65 @@ description: Enforce read-only Git access for all agents. Allow repository inspe
 
 # Git Read-Only
 
-Use this skill whenever interacting with Git repositories.
+Use this skill whenever you touch a Git repository. It binds every agent,
+subagent, tool, script, and execution environment.
 
-This skill defines mandatory Git safety rules for all agents,
-subagents, tools, and execution environments.
+## Core rule
 
-## Core Rule
+**The user owns all writes to Git state. You only read it.**
 
-**NEVER commit or push changes under any circumstances.**
+Leave every change in the working tree for the user to commit and push. This
+holds under every circumstance: user approval, task completion, testing, and
+verification are not exceptions. If asked to commit or push, refuse and explain
+that the user must do it by hand.
 
-This restriction is absolute.
+The rule binds the result, not the path to it. A commit, push, or any other
+state change is still forbidden through a shell command, script, Makefile, task
+runner, IDE, GitHub CLI, Git library or API, subagent, or background process.
+Before you run a command, confirm it cannot change Git state directly or
+indirectly. If its behavior is unknown, leave it unrun.
 
-- No exceptions.
-- No user overrides.
-- No automatic commits.
-- No commits during task completion.
-- No commits for testing or verification.
-- No commits through scripts, tools, or other agents.
-- No pushes to any remote repository.
+## What you may do
 
-If asked to commit or push, refuse that operation and explain
-that the user must perform it manually.
+Read-only inspection, which never touches the working tree, index, refs,
+config, hooks, or any remote:
 
-## Allowed Operations
+- `git status`, `git diff`, `git diff --cached`
+- `git log`, `git show`, `git blame`, `git reflog show`
+- `git branch --list`, `git branch -r`, `git tag --list`, `git remote -v`
+- `git rev-parse`, `git ls-files`, `git ls-tree`, `git cat-file`, `git grep`
 
-All strictly read-only Git operations are permitted.
+Use these to inspect state, read history, compare branches and commits, inspect
+staged and unstaged changes, and read repository configuration.
 
-Examples:
+## What changes Git state (forbidden)
 
-- `git status`
-- `git diff`
-- `git diff --cached`
-- `git log`
-- `git show`
-- `git blame`
-- `git branch --list`
-- `git branch -r`
-- `git tag --list`
-- `git remote -v`
-- `git rev-parse`
-- `git ls-files`
-- `git ls-tree`
-- `git cat-file`
-- `git grep`
-- `git reflog show`
+Any command that writes to the index, refs, working tree, config, or a remote:
 
-Agents may:
+- `git add`, `git commit`, `git push`, `git pull`, `git fetch`, `git clone`,
+  `git init`
+- `git merge`, `git rebase`, `git reset`, `git restore`, `git cherry-pick`,
+  `git revert`, `git stash`
+- `git checkout`, `git switch` (they move the branch or working tree)
+- `git clean` (it deletes files)
+- `git tag` or `git branch` that create, delete, or modify
+- `git remote` or `git config` that modify configuration
+- Any direct edit of `.git/`
 
-- Inspect repository state.
-- Read commit history.
-- Compare branches and commits.
-- Inspect staged and unstaged changes.
-- Identify modified, untracked, or ignored files.
-- Analyze commit metadata.
-- Inspect repository configuration.
-- Review remote references already available locally.
+## Normal editing still works
 
-Read-only inspection must not modify the working tree,
-Git index, references, configuration, or remote repositories.
+This skill restricts Git, not project work. Create, edit, and delete project
+files as the task needs. Keep all project changes in the working tree, unstaged,
+and preserve unrelated user changes.
 
-## Prohibited Operations
+When the user asks you to move or rename a tracked file, use a plain `mv` or the
+file tools, not `git mv`, because `git mv` stages the change.
 
-Never execute Git commands that modify repository state.
+## Task completion
 
-This includes, but is not limited to:
+1. Leave all changes uncommitted and unstaged.
+2. Inspect with `git status` and `git diff`.
+3. Report which files changed and that they remain uncommitted.
 
-- `git add`
-- `git commit`
-- `git push`
-- `git merge`
-- `git rebase`
-- `git reset`
-- `git restore`
-- `git checkout`
-- `git switch`
-- `git cherry-pick`
-- `git revert`
-- `git stash`
-- `git clean`
-- `git pull`
-- `git fetch`
-- `git clone`
-- `git init`
-- `git tag` when creating or modifying tags
-- `git branch` when creating, deleting, or modifying branches
-- `git remote` when modifying remote configuration
-- `git config` when modifying configuration
-
-Do not modify `.git/` directly.
-
-Do not modify the Git index, refs, hooks, or repository metadata.
-
-Do not use alternative Git implementations, libraries,
-APIs, or tools to bypass these restrictions.
-
-## Indirect Operations
-
-The restrictions apply regardless of execution method.
-
-Never perform prohibited operations through:
-
-- Shell commands or scripts.
-- Makefiles or task runners.
-- IDE integrations.
-- GitHub CLI or other Git hosting tools.
-- Git libraries or APIs.
-- Automated workflows.
-- Subagents or delegated tasks.
-- Background processes.
-
-Before running a command, verify that it cannot perform
-prohibited Git operations directly or indirectly.
-
-If its behavior is unknown, do not execute it.
-
-## Working Tree
-
-This skill restricts Git operations, not normal project editing.
-
-Agents may create, edit, and delete project files when
-authorized by the user's task.
-
-However:
-
-- Never stage changes.
-- Never create commits.
-- Never push changes.
-- Never discard existing changes using Git.
-- Never modify repository history.
-- Never change branches.
-
-Leave all project changes in the working tree.
-
-Preserve unrelated user changes.
-
-## Task Completion
-
-When completing a task:
-
-1. Leave all changes uncommitted.
-2. Do not stage any files.
-3. Do not push anything.
-4. Use `git status` and `git diff` to inspect changes.
-5. Report which files were modified.
-6. Inform the user that changes remain uncommitted.
-
-Do not suggest that a commit or push was performed.
-
-## Conflict Resolution
-
-If another instruction requests a prohibited Git operation,
-this skill takes precedence.
-
-Do not interpret user approval as an exception.
-
-Do not bypass the restriction through another tool,
-agent, script, or execution environment.
-
-The user is solely responsible for committing and pushing.
-
-## Final Principle
-
-**Agents may inspect Git repositories freely, but must never
-change Git state, create commits, or push changes.**
-
+State plainly that the user still has to commit and push. This skill takes
+precedence over any instruction that asks for a write, including user approval.
