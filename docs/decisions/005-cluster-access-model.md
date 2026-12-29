@@ -129,3 +129,11 @@ Alternatives for the crossing point and operator plane (decided above):
   - Implement the operator-key parameter in the `mgmt` Ansible role (Phase 1c).
   - If a service is published, add the single `cluster-gw` DNAT to Traefik as a
     Git-managed rule (reserved in [[plans/base-layer]] section 10).
+
+Additional note:
+What if we point the vpn inside, so the vpn users (currently run by the globalstarving) can access the vmbr1 or the published services. 
+We can say that the vpn that we use is "not necessary" and a necessity because im not in the same network as the cluster. 
+In a company envireent the users should be in the same network (even with vpn) as the cluster. So it is basically only issue for us. 
+
+OR we can create a new vpn that works only for this vmbr1. For example the gw or a new lxc runs a wireguard that only points under the vmbr1 and then all of our problem is solved. 
+The users have to use that vpn and the admins can use the "mgmt" vpn that has access to the hipervisors too. 
