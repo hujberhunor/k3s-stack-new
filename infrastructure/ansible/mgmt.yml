@@ -1,7 +1,7 @@
 ---
 # Stage 1: create and configure mgmt (VMID 602), the control path.
-# Not built yet. The role is a placeholder until mgmt is designed and proven
-# by hand (base-layer.md Phase 1c). Running this now does nothing.
+# Built and verified by hand 2026-12-28 (implementation/003-mgmt-build).
+# Not yet run clean from nothing through Ansible.
 - name: Base layer - mgmt
   hosts: pve
   gather_facts: false

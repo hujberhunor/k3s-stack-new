@@ -2,9 +2,11 @@
   "$schema": "https://opencode.ai/config.json",
   // docs/ holds the plans and conventions. .agents/skills is auto-discovered,
   // so it needs no "skills" entry here.
-  "instructions": ["docs/CONVENTIONS.md", "docs/plans/cluster.md", "docs/plans/base-layer.md"],
+  "instructions": ["docs/CONVENTIONS.md", "docs/STATUS.md", "docs/plans/cluster.md", "docs/plans/base-layer.md"],
+  "default_agent": "plan",
   "permissions": [
     { "action": "shell", "resource": "git push *", "effect": "deny" },
+    { "action": "shell", "resource": "git add *", "effect": "deny" },
     { "action": "shell", "resource": "git commit *", "effect": "deny" },
     { "action": "shell", "resource": "git reset *", "effect": "ask" },
     { "action": "shell", "resource": "git clean *", "effect": "ask" },

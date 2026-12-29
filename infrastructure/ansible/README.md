@@ -15,7 +15,7 @@ inventory.ini              # the PVE host (edit ansible_host for your host)
 group_vars/all.yml         # shared values: template, bridges, subnet, DNS
 site.yml                   # run the whole base layer in order (gw, then mgmt)
 cluster-gw.yml             # play: create + configure cluster-gw (VMID 601)
-mgmt.yml                   # play: mgmt (VMID 602) - placeholder, not built yet
+mgmt.yml                   # play: create + configure mgmt (VMID 602)
 roles/cluster_gw/
   tasks/main.yml           # create LXC, push config, enable services
   handlers/main.yml        # apply sysctl, reload nftables, restart dnsmasq
@@ -23,7 +23,8 @@ roles/cluster_gw/
   files/nftables.conf      # NAT + LAN-isolation ruleset
   templates/dnsmasq.conf.j2
 roles/mgmt/
-  tasks/main.yml           # placeholder until mgmt is proven by hand
+  tasks/main.yml           # create LXC, authorize operator keys, key-only sshd
+  handlers/main.yml        # restart ssh
 ```
 
 One playbook per guest, plus `site.yml` to run them in build order
@@ -44,6 +45,14 @@ It reproduces, step for step, the manual build proven on 2026-12-28:
 
 Every in-container change runs through `pct exec 601 -- ...` on the host. The
 tasks are idempotent; a second run reports no change.
+
+`mgmt` (VMID 602) follows the same pattern (`roles/mgmt`):
+
+1. Create the unprivileged LXC 602 if absent (two NICs, resolver `10.10.10.1`,
+   search `internal`, onboot, startup order 2).
+2. Start it.
+3. Push the operator keys (`mgmt_operator_keys`) to root's `authorized_keys`.
+4. Push an sshd drop-in with `PasswordAuthentication no` and restart `ssh`.
 
 ## Run
 
@@ -66,13 +75,13 @@ plain Ansible install works.
 
 - Scoped PVE API token, Debian 13 VM template, and the K3s node VMs (OpenTofu,
   stage 2).
-- The `mgmt` LXC (602): `mgmt.yml` and `roles/mgmt/` are placeholders. Fill them
-  in after mgmt is proven by hand (base-layer Phase 1c).
+- The `mgmt` nftables input policy and the control-path tooling (OpenTofu,
+  Ansible, kubectl, flux) on `mgmt`. Not built yet.
 - The Phase 1b acceptance test (throwaway box on `vmbr1`). Run it by hand; it is
   a check, not part of the build.
 
 ## Verify status
 
-Written from the hand-verified build. NOT yet run end-to-end from a clean state
+Written from the hand-verified builds. NOT yet run end-to-end from a clean state
 through Ansible. Before relying on it for the thesis measurement, prove it:
-destroy LXC 601, run the playbook, then repeat the Phase 1b acceptance test.
+destroy LXC 601 and 602, run `site.yml`, then repeat the Phase 1b and 1c checks.
