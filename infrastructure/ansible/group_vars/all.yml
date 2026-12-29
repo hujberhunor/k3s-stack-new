@@ -10,6 +10,7 @@ zone_bridge: "vmbr1"
 lan_gateway: "192.168.1.1"
 
 zone_subnet: "10.10.10.0/24"
+zone_resolver: "10.10.10.1"   # cluster-gw zone IP; dnsmasq resolver for the zone
 dns_suffix: "internal"
 dns_upstream:
   - "1.1.1.1"
@@ -26,10 +27,23 @@ cluster_gw:
   swap: 256
   disk_gb: 4
 
-# mgmt (VMID 602): control path. Built later by its own playbook.
+# mgmt (VMID 602): control path. Operates the cluster over SSH, key-only.
 mgmt:
   vmid: 602
+  hostname: "mgmt"
+  lan_ip: "192.168.1.254/24"
   zone_ip: "10.10.10.5/24"
+  cores: 1
+  memory: 512
+  swap: 512
+  disk_gb: 8
+
+# Operator public keys authorized for root SSH on mgmt's LAN leg.
+# ADR 005: keys are a build parameter, not hardcoded. Add a key here and
+# re-run to grant access; it survives a rebuild. A key added by hand on
+# mgmt is a volatile override lost on the next rebuild.
+mgmt_operator_keys:
+  - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICXUzqIdaRPq+zXbJpnpaj58ewWqkBSDFJ9A+VtVOW74 hujber.hunor@gmail.com"
 
 # Static internal DNS records served by cluster-gw.
 # Names resolve to zone addresses. Add node records here as they are built.

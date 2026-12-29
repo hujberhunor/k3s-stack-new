@@ -1,7 +1,69 @@
 ---
-# Placeholder. mgmt (VMID 602) is built after cluster-gw.
-# See base-layer.md Phase 1c. Fill this in once the manual build is proven:
-# create the LXC, sshd on the LAN leg only, no forwarding, then the tooling.
-- name: mgmt role not implemented yet
-  ansible.builtin.debug:
-    msg: "mgmt (602) is not built yet. See docs/plans/base-layer.md Phase 1c."
+# Create and configure mgmt (VMID 602) on the PVE host.
+# Runs on the host. In-container file steps use `pct push`/`pct exec`.
+# mgmt has sshd on its LAN leg (unlike cluster-gw), key-only.
+# Idempotent: a second run reports no change.
+# base-layer.md Phase 1c, ADR 005 (operator plane).
+
+- name: Check whether the LXC already exists
+  ansible.builtin.command: "pct status {{ mgmt.vmid }}"
+  register: mgmt_status
+  changed_when: false
+  failed_when: false
+
+- name: Create the mgmt LXC
+  ansible.builtin.command: >-
+    pct create {{ mgmt.vmid }} {{ pve_template }}
+    --hostname {{ mgmt.hostname }}
+    --unprivileged 1
+    --cores {{ mgmt.cores }}
+    --memory {{ mgmt.memory }}
+    --swap {{ mgmt.swap }}
+    --rootfs {{ pve_rootfs_storage }}:{{ mgmt.disk_gb }}
+    --net0 name=eth0,bridge={{ lan_bridge }},firewall=0,ip={{ mgmt.lan_ip }},gw={{ lan_gateway }},type=veth
+    --net1 name=eth1,bridge={{ zone_bridge }},firewall=0,ip={{ mgmt.zone_ip }},type=veth
+    --nameserver {{ zone_resolver }}
+    --searchdomain {{ dns_suffix }}
+    --onboot 1
+    --startup order=2
+    --description 'mgmt: control path for the K3s zone. Managed by Ansible (base-layer phase 1c).'
+  when: "'does not exist' in mgmt_status.stderr or mgmt_status.rc != 0"
+
+- name: Ensure the LXC is running
+  ansible.builtin.command: "pct start {{ mgmt.vmid }}"
+  register: mgmt_start
+  changed_when: "'already running' not in mgmt_start.stderr"
+  failed_when: mgmt_start.rc != 0 and 'already running' not in mgmt_start.stderr
+
+# --- operator SSH keys: key-only root login on the LAN leg ----------------
+
+- name: Ensure root's .ssh directory exists in the container
+  ansible.builtin.command: "pct exec {{ mgmt.vmid }} -- install -d -m 700 /root/.ssh"
+  changed_when: false
+
+- name: Render the authorized_keys file on the host
+  ansible.builtin.copy:
+    content: "{{ mgmt_operator_keys | join('\n') }}\n"
+    dest: /tmp/mgmt-authorized_keys
+    mode: "0600"
+  register: keys_staged
+
+- name: Push authorized_keys into the container
+  ansible.builtin.command: >-
+    pct push {{ mgmt.vmid }} /tmp/mgmt-authorized_keys
+    /root/.ssh/authorized_keys --perms 600
+  when: keys_staged is changed
+
+- name: Enforce key-only sshd on the host
+  ansible.builtin.copy:
+    content: "PasswordAuthentication no\n"
+    dest: /tmp/mgmt-sshd-10-mgmt.conf
+    mode: "0644"
+  register: sshd_staged
+
+- name: Push the sshd drop-in into the container
+  ansible.builtin.command: >-
+    pct push {{ mgmt.vmid }} /tmp/mgmt-sshd-10-mgmt.conf
+    /etc/ssh/sshd_config.d/10-mgmt.conf --perms 644
+  when: sshd_staged is changed
+  notify: restart ssh
